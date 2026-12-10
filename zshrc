@@ -149,17 +149,16 @@ function mdfindq() {
 mdfind -name $1 2>&1 | grep -v UserQueryParser 
 }
 
-function rowa() {
-osascript -e 'tell application "Outlook (PWA)" to quit'
-sleep 1
-osascript -e 'tell application "Outlook (PWA)" to activate'
+function rod() {
+    if ifconfig | awk '/inet / && $2 ~ /^10\./ { found=1 } END { exit !found }' ||
+       [[ -x /opt/cisco/secureclient/bin/vpn ]] &&
+       /opt/cisco/secureclient/bin/vpn state 2>/dev/null | grep -q "Connected"; then
+        open -a OneDrive
+    else
+        osascript -e 'tell application "OneDrive" to quit' >/dev/null 2>&1
+    fi
 }
 
-function rod() {
-osascript -e 'tell application "OneDrive" to quit'
-sleep 2
-osascript -e 'tell application "OneDrive" to activate'
-}
 
 function info () {
 echo "Short version:  " $( defaults read $1/Contents/Info.plist CFBundleShortVersionString )

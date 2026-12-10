@@ -1,4 +1,4 @@
-# 261110
+# 261210
 
 # path
 typeset -U path
@@ -65,26 +65,28 @@ function beep() {
 for i in {1..$1}; do tput bel; done
 }
 
-function mvapp() {
-mv -f /Users/u446852/Documents/AppToPKG/DBeaver*/*.pkg(N)  Desktop/new/DBeaver 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Insomnia*/*.pkg(N)  Desktop/new/Insomnia 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/IntelliJ*/*.pkg(N)  Desktop/new/intelliJ\ 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Podman*/*.pkg(N)  Desktop/new/Podman 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Postman*/*.pkg(N)  Desktop/new/Postman 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Pycharm*/*.pkg(N)  Desktop/new/pycharm 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Rancher*/*.pkg(N)  Desktop/new/Rancher 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Visual\ Studio\ Code*/*.pkg(N)  Desktop/new/Microsoft/Visual\ Studio\ Code 2>/dev/null
-mv -f /Users/u446852/Documents/AppToPKG/Webex*/*.pkg(N)  Desktop/new/Cisco/Webex 2>/dev/null
-mv -f ~/Documents/AppToPKG/*/*.pkg(N) ~/Desktop/new 2>/dev/null
-}
+function move_installers() {
+  setopt local_options extendedglob nocasematch
 
-function move_pkgs_fuzzy() {
-  setopt local_options extendedglob
+  local file dir name dirname matched
 
-  for d in /src/*(/); do
-    prefix=${${d:t}%%[^A-Za-z]*}
-    [[ -z $prefix ]] && continue
-    mv -f $d/*.pkg(N) /dest/$prefix/ 2>/dev/null
+  for file in *.(pkg|dmg)(N) *.tar.gz(N); do
+    name=${file:t}
+    name=${name//[[:space:]_-]/}
+    matched=0
+
+    for dir in ~/Desktop/new/*(/N); do
+      dirname=${dir:t}
+      dirname=${dirname//[[:space:]_-]/}
+
+      if [[ $name == *$dirname* || $dirname == *$name* ]]; then
+        mv -f -- "$file" "$dir/"
+        matched=1
+        break
+      fi
+    done
+
+    (( matched )) || mv -f -- "$file" ~/Desktop/new/
   done
 }
 
@@ -173,26 +175,31 @@ echo $(pmset -g batt | awk ' NR==2 { print $3 " " $4 " " $5 } ')
 
 function jtail () {
 tail -f /var/log/jamf.log | awk '
-/bgrecon/ { next }
-/daemon/ { next }
-/Enforcing/ { next }
-/Flushing/ { next }
-/framework/ { next }
-/launchd/ { next }
 /patch/ { next }
 /recurring/ { next }
+/bgrecon/ { next }
 /Removing/ { next }
+/Adding/ { next }
+/Updating/ { next }
+/Flushing/ { next }
 
 {
-    for (i = 1; i <= NF; i++) {
+    # Dark grey timestamp
+    for (i = 1; i <= 4; i++)
+        $i = sprintf("\033[90m%s\033[0m", $i)
 
+    for (i = 5; i <= NF; i++) {
+
+        # Green
+        if ($i ~ /Successfully/)
+			$i = sprintf("\033[1;32m%s\033[0m", $i)
         # Cyan
-        if ($i ~ /Execut|Success|failed/)
+        else if ($i ~ /Execut|Success|failed/)
             $i = sprintf("\033[0;36m%s\033[0m", $i)
 
         # Yellow
         if ($i ~ /Installing/ || $i == "Could")
-            $i = sprintf("\033[0;33m%s\033[0m", $i)
+            $i = sprintf("\033[0;93m%s\033[0m", $i)
 
         # Handle multi-word phrase "Could not connect"
         if ($i == "Could" && $(i+1) == "not" && $(i+2) == "connect") {
@@ -211,39 +218,6 @@ tail -f /var/log/jamf.log | awk '
     sub(/  +/, " ")
     print
 }'
-}
-# function jtail () {
-# tail -f /var/log/jamf.log | awk '
-# /patch/ { next }
-# /recurring/ { next }
-# /bgrecon/ { next }
-# 
-# {
-# 	for (i = 1; i <= NF; i++) {
-# 
-# 		# Cyan
-# 		if ($i ~ /Execut|Success|failed/)
-# 			$i = sprintf("\033[0;36m%s\033[0m", $i)
-# 
-# 		# Yellow
-# 		if ($i ~ /Installing/)
-# 			$i = sprintf("\033[0;33m%s\033[0m", $i)
-# 
-# 		# Red
-# 		if ($i ~ /Error/)
-# 			$i = sprintf("\033[0;31m%s\033[0m", $i)
-# 	}
-# 
-# 	$5 = ""
-# 	$6 = ""
-# 	sub(/  +/, " ")
-# 	print
-# }'
-# }
-
-function xjtail () {
-tail -f /var/log/jamf.log | awk '{for(i=1;i<=NF;i++){ if($i~/Execut|Success/) $i=sprintf("\033[0;36m%s\033[0;00m",$i)}; \
-{if($i~/failed/) $i=sprintf("\031[0;36m%s\031[0;00m",$i)}; $5=""; $6=""; sub(/  /, ""); print}' | grep -v patch
 }
 
 
@@ -425,3 +399,6 @@ alias decaf="pkill caffeinate"
 alias reload=". ~/.zshrc && echo 'zsh config reloaded from ~/.zshrc'"
 
 alias pip-upgrade="python3 -m pip install --upgrade pip"
+
+# Added by the Postman CLI installer
+export PATH='/Users/u446852/.local/bin':"$PATH"
